@@ -111,7 +111,13 @@ export function genieTools(userId: number, history: ModelMessage[], onCall?: (na
           }
         }
         const r = await runTool(name, userId, input);
-        return r.ok ? { ok: true, result: compactForModel(name, r.result) } : r;
+        if (!r.ok) return r;
+        const result = compactForModel(name, r.result);
+        // After any cart change, the next step is always a preview (M4: always show a cart preview).
+        if (name === "add_to_cart" || name === "update_cart_item") {
+          return { ok: true, result, next_step: "Call preview_order now and show the preview. Don't ask for a yes without it." };
+        }
+        return { ok: true, result };
       },
     });
   }

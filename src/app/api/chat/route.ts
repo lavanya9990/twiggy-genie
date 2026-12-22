@@ -19,5 +19,15 @@ export async function POST(req: Request) {
     tools: genieTools(userId, history),
     stopWhen: isStepCount(8), // at most 8 model steps per reply
   });
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      stream: result.stream,
+      // Show a short, safe reason in the chat instead of a generic error.
+      onError: (e) => {
+        console.error("[chat]", e);
+        const msg = e instanceof Error ? e.message : String(e);
+        return /rate limit|429/i.test(msg) ? "RATE_LIMIT" : msg.slice(0, 160);
+      },
+    }),
+  });
 }

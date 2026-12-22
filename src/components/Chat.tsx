@@ -34,7 +34,13 @@ export default function Chat({ onActivity }: { onActivity: () => void }) {
           </div>
         ))}
         {status === "submitted" && <p className="text-xs text-zinc-400">Genie is thinking…</p>}
-        {error && <p className="text-sm text-red-600">Genie is busy right now (free AI limit). Please send your message again in a minute.</p>}
+        {error && (
+          <p className="text-sm text-red-600">
+            {error.message.includes("RATE_LIMIT")
+              ? "Genie is busy right now (free AI limit). Please send your message again in a minute."
+              : `Something went wrong: ${error.message}. Please send your message again.`}
+          </p>
+        )}
       </div>
       <form className="flex gap-2 border-t p-3" onSubmit={(e) => { e.preventDefault(); if (!input.trim()) return; sendMessage({ text: input }); setInput(""); }}>
         <input className="flex-1 rounded border border-zinc-300 px-3 py-2" value={input} onChange={(e) => setInput(e.target.value)} placeholder="What would you like to eat?" />

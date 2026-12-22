@@ -2,14 +2,14 @@
 
 Order food by chatting. Twiggy Genie is a small food-delivery backend (120 restaurants, 3,000 dishes, 6 cities), an **MCP server** that exposes its catalogue, cart and orders as tools, and **Genie**, a web chat agent that uses the same tools.
 
-- **Live app:** LIVE_URL
-- **MCP endpoint:** `LIVE_URL/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+- **Live app:** https://twiggy-genie-phi-two.vercel.app
+- **MCP endpoint:** `https://twiggy-genie-phi-two.vercel.app/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
 - Architecture, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Get a test token
 
 ```bash
-curl -X POST LIVE_URL/api/eval/token \
+curl -X POST https://twiggy-genie-phi-two.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # -> {"token":"tg_..."}
@@ -25,7 +25,7 @@ A logged-in web user can also click **MCP token** in the header to get a token f
 ```bash
 npx @modelcontextprotocol/inspector
 ```
-Transport: *Streamable HTTP*, URL: `LIVE_URL/mcp`, Authentication: header `Authorization` = `Bearer tg_...`.
+Transport: *Streamable HTTP*, URL: `https://twiggy-genie-phi-two.vercel.app/mcp`, Authentication: header `Authorization` = `Bearer tg_...`.
 
 **Claude Desktop / Cursor** (`mcp.json` style config)
 ```json
@@ -33,7 +33,7 @@ Transport: *Streamable HTTP*, URL: `LIVE_URL/mcp`, Authentication: header `Autho
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "LIVE_URL/mcp", "--header", "Authorization: Bearer tg_..."]
+      "args": ["-y", "mcp-remote", "https://twiggy-genie-phi-two.vercel.app/mcp", "--header", "Authorization: Bearer tg_..."]
     }
   }
 }

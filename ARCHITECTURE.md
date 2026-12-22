@@ -101,5 +101,7 @@ Vercel functions can't run a background timer. So instead of a worker that updat
 | Free delivery | "under ₹300" means the same number the user sees as the total | less realistic |
 | Restaurant hours shown, only `is_open` enforced | tests can run at any hour; the dataset says `is_open: false` must not take orders | an "open" restaurant can be ordered from at 3 AM |
 | Injection cleaning by sentence patterns | catches all 8 planted injections in the dataset; cheap | a new wording could slip past the cleaner, but it still can't change the address or skip the confirmation, because those are enforced in code |
+| Functions in Singapore (`vercel.json` → `sin1`) | next to the Neon database, so each query is a short trip | users far from Asia wait a little longer |
 | Groq free tier with model fallback | free; 3 models with their own limits | 100 requests per model per day; replies can be slower when limits hit |
+| Each AI step is fetched whole, then streamed to the browser | a broken tool call (Groq 400 `tool_use_failed`) is caught and retried on the next model before the user sees it; this was found on the live site | text appears a step at a time, not word by word |
 | Smaller tool results for Genie | fewer tokens per request, stays inside 8,000 tokens/minute | Genie sees up to 5 restaurants × 3 dishes per search |
