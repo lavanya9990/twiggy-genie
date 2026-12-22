@@ -75,13 +75,35 @@ See [TEST-LOGINS.md](TEST-LOGINS.md) for a demo account (demo data only), or sig
 
 ## Evals
 
-EVAL_RESULTS
+Run 1, first 25 sample intents, 22 Dec 2026 (model: gpt-oss-120b on Groq, with qwen3.8-27b / gpt-oss-20b fallback). Full table: [evals/run1-before-fix.md](evals/run1-before-fix.md).
+
+| Metric | Run 1 (25 intents) | Re-test of the 3 failures after the fix |
+|---|---|---|
+| Task success | 22/25 (88%) | 3/3 |
+| Constraint violations (diet/allergen in cart or order) | **0** | 0 |
+| Avg tool calls per intent | 2.6 | 6.0 |
+| Avg latency per intent | 17.6 s | 55.3 s |
+| Cost | $0.048 total (≈ $0.002 per intent) | $0.014 |
+
+Latency includes waiting for Groq free-tier rate limits (8,000 tokens/minute), so it's higher than the model's real speed. Cost uses gpt-oss-120b list prices ($0.15/M input, $0.60/M output); fallback models are cheaper, so it's an upper bound. Re-test details: [evals/results-retest.md](evals/results-retest.md).
+
+Honest notes:
+- In the re-test of #5 ("order 10 paneer biryanis"), Pune has no veg biryani, so Genie offered 10 × Chilli Paneer at ₹1,840. That is under ₹2,000, so the "ask again" path wasn't exercised by this eval. The ₹2,000 rule is covered by the contract test instead (`npm run smoke`: "big order refused without ack").
+- The eval checks rules from the database, not reply quality. It doesn't judge whether a suggestion was the *best* dish.
 
 Run it yourself: `npm run eval -- 25` (needs `.env.local`). The script makes a fresh user per intent, talks to Genie like a user (says "yes" when shown a preview), then scores from the **database**, not from what the model said: diet and allergen violations in the cart and orders, total vs the price limit, whether a preview came before any order, whether it asked instead of acting for vague requests, and whether a big order waited for a second "yes".
 
 ### A failure we found and fixed
 
-EVAL_FAILURE
+**Intent #16: "jain food, gluten free"** (Jain user, gluten allergy, Hyderabad). Run 1 failed: Genie searched, found nothing, and told the user it "doesn't have Jain or gluten-free labels", although the data has 127 dishes that are Jain-friendly and gluten-free in open Hyderabad restaurants.
+
+*Why:* the model put `jain gluten free` in the search `query`. The search matched those words against dish names, and no dish is called "jain", so every dish was filtered out. Diet and allergens are already applied from the profile, so those words should never be matched as dish names.
+
+*Fix:* `src/lib/query.ts` drops diet, allergy and filler words from the search text (unit-tested), the tool description says not to put them in `query`, and the system prompt says every dish the tools return is already safe. *After:* #16 passes; Genie ordered a Jain, gluten-free Millet Khichdi after a preview and a "yes".
+
+Two other run-1 failures were problems in the **eval script**, not in Genie:
+- **#20 "a dessert under 150"** (Mumbai, tree-nut allergy): no such dessert exists in the data, and Genie said so. The script marked it "did nothing". Now the script counts the valid dishes in the data first and fails "did nothing" only if some existed.
+- **#5 "10 paneer biryanis"**: Genie rightly offered an alternative, but the script stopped after one follow-up. Now it replies like a user ("yes, go ahead with your best suggestion") for up to 3 turns.
 
 ## Run locally
 

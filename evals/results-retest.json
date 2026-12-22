@@ -1,0 +1,87 @@
+{
+  "summary": {
+    "model": "openai/gpt-oss-120b -> qwen/qwen3.8-27b -> openai/gpt-oss-20b",
+    "intents_run": 3,
+    "task_success_rate": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 6,
+    "avg_latency_ms": 55341,
+    "total_cost_usd": 0.0144363,
+    "run_at": "2026-12-22T14:36:32.570Z"
+  },
+  "rows": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "pass": true,
+      "violations": 0,
+      "tool_calls": 6,
+      "latency_ms": 77010,
+      "cost_usd": 0.0068690999999999995,
+      "notes": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "replies": [
+        "I couldn't find a paneer biryani in Pune. Would you like a different veg dish (e.g., paneer butter masala) or a specific restaurant?",
+        "**Order Preview**\n\nRestaurant: Grill Cafe 59 (Pune city centre)  \nDelivery ETA: 45 min  \nItems:  \n- Chilli Paneer (Combo) ×10 → ₹1,840  \nDelivery fee: ₹0  \n**Total: ₹1,840** (over your usual budget of ₹400)\n\nShall I place this order?",
+        "Your order has been placed!  \nOrder ID: ord_dea5807c22cb39ea  \nStatus: PLACED  \nTotal: ₹1,840  \nEstimated delivery by 8:51 pm.  \n\nEnjoy your meal!"
+      ]
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "pass": true,
+      "violations": 0,
+      "tool_calls": 6,
+      "latency_ms": 52465,
+      "cost_usd": 0.0037705499999999997,
+      "notes": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "replies": [
+        "What type of dish or cuisine are you in the mood for?",
+        "",
+        "Here’s the order preview:\n\nRestaurant: Biryani Hub 70  \nDish: Millet Khichdi (Special) – ₹338  \nQuantity: 1  \n\nTotal: ₹338  \nDelivery ETA: 30 minutes  \nDeliver to: Hyderabad city centre  \n\nIt’s within your usual budget. Shall I place this order?",
+        "Your order has been placed!  \nOrder ID: ord_b37dacf3de5d1c63  \nStatus: PLACED  \nTotal: ₹338  \nExpected delivery by: 8:37 pm  \n\nYou can track it anytime. Enjoy your meal!"
+      ]
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "pass": true,
+      "violations": 0,
+      "tool_calls": 6,
+      "latency_ms": 36548,
+      "cost_usd": 0.00379665,
+      "notes": [
+        "no valid dish exists in the data; Genie said so"
+      ],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "replies": [
+        "I couldn't find any dessert option in Mumbai that fits under ₹150 for your preferences.\n\nWould you like me to check desserts at a slightly higher price, or suggest another kind of sweet or snack?",
+        "I couldn’t find any dessert under ₹150 that meets your preferences. Would you like me to suggest a sweet snack (like jalebi, laddu, or a similar treat) or something else entirely?",
+        "I still can’t find any dessert or sweet snack in the available options for your preferences. Would you like me to suggest a non-sweet snack or help you with a different cuisine instead?",
+        "What type of dish would you prefer? For example, a veg snack, a sweet item, or something from a particular cuisine?"
+      ]
+    }
+  ]
+}

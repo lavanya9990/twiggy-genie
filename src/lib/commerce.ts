@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import { checkDish, sanitizeDescription, HIGH_VALUE_LIMIT } from "./guardrails";
 import { distanceKm, etaMinutes, travelMinutes, deliveryFee } from "./eta";
 import { statusAt, canCancel } from "./lifecycle";
+import { queryWords } from "./query";
 
 const { users, restaurants, dishes, cartItems, confirmations, orders, orderItems } = schema;
 
@@ -51,18 +52,20 @@ function publicDish(d: Dish, user: User, km: number) {
 
 // ---------- search_restaurants ----------
 
+// null and undefined both mean "no filter" (some models send null for empty fields).
 export type SearchInput = {
-  query?: string;          // words to match in restaurant name, cuisine or dish names
-  cuisine?: string;
-  veg_only?: boolean;
-  max_price?: number;      // per dish, rupees
-  min_rating?: number;     // restaurant rating
-  max_eta_minutes?: number;
-  min_spice?: number;      // 1..5
-  max_spice?: number;
-  include_closed?: boolean;
-  limit?: number;
+  query?: string | null;          // words to match in restaurant name, cuisine or dish names
+  cuisine?: string | null;
+  veg_only?: boolean | null;
+  max_price?: number | null;      // per dish, rupees
+  min_rating?: number | null;     // restaurant rating
+  max_eta_minutes?: number | null;
+  min_spice?: number | null;      // 1..5
+  max_spice?: number | null;
+  include_closed?: boolean | null;
+  limit?: number | null;
 };
+
 
 export async function searchRestaurants(userId: number, input: SearchInput) {
   const user = await getUser(userId);
@@ -70,7 +73,7 @@ export async function searchRestaurants(userId: number, input: SearchInput) {
   const ds = rs.length
     ? await db.select().from(dishes).where(inArray(dishes.restaurantId, rs.map((r) => r.id)))
     : [];
-  const words = (input.query ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const words = queryWords(input.query);
 
   const results = [];
   for (const r of rs) {

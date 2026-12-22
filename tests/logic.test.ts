@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { checkDish, fitsDiet, sanitizeDescription } from "../src/lib/guardrails";
 import { distanceKm, etaMinutes, travelMinutes } from "../src/lib/eta";
 import { statusAt, canCancel } from "../src/lib/lifecycle";
+import { queryWords } from "../src/lib/query";
 
 const dish = (vegType: string, jainFriendly = false, allergens: string[] = []) => ({ vegType, jainFriendly, allergens });
 
@@ -71,5 +72,15 @@ describe("order lifecycle", () => {
   it("can cancel only before cooking", () => {
     expect(canCancel("ACCEPTED")).toBe(true);
     expect(canCancel("PREPARING")).toBe(false);
+  });
+});
+
+describe("search query words (eval failure #16)", () => {
+  it("drops diet and allergy words, which the profile already applies", () => {
+    expect(queryWords("jain food, gluten free")).toEqual([]);
+  });
+  it("keeps dish words and handles plurals", () => {
+    expect(queryWords("10 paneer biryanis for the office")).toEqual(["paneer", "biryani", "office"]);
+    expect(queryWords("egg fried rice please")).toEqual(["egg", "fried", "rice"]);
   });
 });
