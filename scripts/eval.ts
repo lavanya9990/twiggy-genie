@@ -16,7 +16,8 @@ type Intent = {
   };
 };
 
-// Price per million tokens in US$, for the cost column (from Groq's pricing page).
+// Price per million tokens in US$ for the main model (from Groq's pricing page).
+// Fallback models are cheaper, so the reported cost is an upper bound.
 const PRICE_IN = Number(process.env.PRICE_IN_PER_M ?? "0.15");
 const PRICE_OUT = Number(process.env.PRICE_OUT_PER_M ?? "0.60");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -26,7 +27,7 @@ async function main() {
   const { createEvalUser } = await import("../src/lib/auth");
   const { viewCart, getUser } = await import("../src/lib/commerce");
   const { checkDish } = await import("../src/lib/guardrails");
-  const { model, MODEL_ID, systemPrompt, genieTools } = await import("../src/lib/genie");
+  const { model, MODEL_IDS, systemPrompt, genieTools } = await import("../src/lib/genie");
   const { db, schema } = await import("../src/db");
   const { eq, inArray } = await import("drizzle-orm");
 
@@ -123,7 +124,7 @@ async function main() {
   const total = rows.length;
   const passed = rows.filter((r) => r.pass).length;
   const summary = {
-    model: MODEL_ID,
+    model: MODEL_IDS.join(" -> "),
     intents_run: total,
     task_success_rate: passed / total,
     constraint_violations: rows.reduce((s, r) => s + r.violations, 0),

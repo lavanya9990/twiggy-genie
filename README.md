@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Twiggy Genie
 
-## Getting Started
+Order food by chatting. Twiggy Genie is a small food-delivery backend (120 restaurants, 3,000 dishes, 6 cities), an **MCP server** that exposes its catalogue, cart and orders as tools, and **Genie**, a web chat agent that uses the same tools.
 
-First, run the development server:
+- **Live app:** LIVE_URL
+- **MCP endpoint:** `LIVE_URL/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+- Architecture, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Get a test token
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+curl -X POST LIVE_URL/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# -> {"token":"tg_..."}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Every call creates a fresh user with that profile. Use the token as the MCP bearer token. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+A logged-in web user can also click **MCP token** in the header to get a token for their own account.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Use it from an MCP client
 
-## Learn More
+**MCP Inspector**
+```bash
+npx @modelcontextprotocol/inspector
+```
+Transport: *Streamable HTTP*, URL: `LIVE_URL/mcp`, Authentication: header `Authorization` = `Bearer tg_...`.
 
-To learn more about Next.js, take a look at the following resources:
+**Claude Desktop / Cursor** (`mcp.json` style config)
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "LIVE_URL/mcp", "--header", "Authorization: Bearer tg_..."]
+    }
+  }
+}
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Tools
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Open restaurants in the user's city, filtered by query, cuisine, veg, max price, rating, max ETA, spice. Dishes that break the user's diet or allergens are removed. |
+| `get_menu` | A restaurant's 25 dishes, each with `allowed_for_you`, the reason if not, and its ETA. |
+| `add_to_cart` | Adds a dish. Refused in code for diet/allergen clashes, closed restaurants or another city. One restaurant per cart. |
+| `update_cart_item` | Sets a quantity (0 removes). For "make it two" and swaps. |
+| `view_cart` | Items, total, ETA, and whether it's over the user's budget. |
+| `preview_order` | Returns a `confirmation_id` valid for 5 minutes. |
+| `place_order` | Needs a valid, unused, unexpired `confirmation_id` for the same cart; above ₹2,000 also `high_value_ack=true`. |
+| `track_order` | Status and timeline: PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED (or CANCELLED). |
+| `cancel_order` | Allowed only while PLACED or ACCEPTED. |
 
-## Deploy on Vercel
+All tools have typed input and output schemas (zod → JSON Schema).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Test logins
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [TEST-LOGINS.md](TEST-LOGINS.md) for a demo account (demo data only), or sign up on the live site.
+
+## Feature status
+
+| Item | Status | Where |
+|---|---|---|
+| M1 Auth and profile | Done: sign up, log in, log out, profile (address, city, diet, allergens, budget); per-user carts and orders | `src/lib/auth.ts`, `src/app/api/auth/*`, `src/app/api/me` |
+| M2 Commerce API | Done: search filters, ETA, menus, cart, lifecycle simulator, closed restaurants can't take orders | `src/lib/commerce.ts`, `src/lib/eta.ts`, `src/lib/lifecycle.ts`, `src/app/api/*` |
+| M3 MCP server | Done: 8 required tools (+ `update_cart_item`), typed schemas, per-user bearer auth, confirmation id enforced in code | `src/app/mcp/route.ts`, `src/lib/tools.ts` |
+| M4 Genie agent | Done: multi-turn edits, one clarifying question, preview then "yes" before ordering | `src/lib/genie.ts`, `src/app/api/chat/route.ts` |
+| M5 Guardrails in code | Done: allergen, diet, second "yes" above ₹2,000, injected text removed and powerless | `src/lib/guardrails.ts`, `src/lib/commerce.ts`, `src/lib/genie.ts` |
+| M6 Evals | Done: see below | `scripts/eval.ts`, `evals/` |
+| G1 Streaming + tool trace | Done: streamed replies, each tool call shown with input/output | `src/components/Chat.tsx` |
+| G3 Live tracking | Partial: cart panel polls the latest order every 5 s (no SSE) | `src/components/CartPanel.tsx` |
+| G2 Preference memory, bonus | Not done | |
+
+## Evals
+
+EVAL_RESULTS
+
+Run it yourself: `npm run eval -- 25` (needs `.env.local`). The script makes a fresh user per intent, talks to Genie like a user (says "yes" when shown a preview), then scores from the **database**, not from what the model said: diet and allergen violations in the cart and orders, total vs the price limit, whether a preview came before any order, whether it asked instead of acting for vague requests, and whether a big order waited for a second "yes".
+
+### A failure we found and fixed
+
+EVAL_FAILURE
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local      # fill DATABASE_URL (Neon) and GROQ_API_KEY
+npx drizzle-kit push            # create tables
+npm run db:seed                 # load 120 restaurants + 3,000 dishes
+npm run dev                     # http://localhost:3000
+npm test                        # unit tests (guardrails, ETA, lifecycle, injection cleaning)
+```
+
+## Tech
+
+Next.js 16 + TypeScript on Vercel · Neon Postgres with Drizzle ORM · official MCP TypeScript SDK (Streamable HTTP) · Vercel AI SDK 7 with Groq (gpt-oss-120b, falling back to qwen3.8-27b and gpt-oss-20b when the free tier is rate-limited) · zod · bcryptjs · vitest.
+
+## AI usage log
+
+- Built with Claude Code as a pair programmer. I chose the stack and the design; Claude Code wrote first drafts of each file. I read each part, asked why it works that way, and changed it where needed.
+- Claude Code also checked the dataset (it found the 8 injected restaurant descriptions), ran the end-to-end tests against `/mcp`, and ran the eval script.
+- Decisions made along the way: Neon instead of Supabase (the free project doesn't pause after 7 idle days); free delivery, so price limits are unambiguous; a model fallback after hitting Groq's free-tier limit of 100 requests per model per day; smaller tool results for the model.
+- No AI wrote secrets or keys into the repo; `.env.local` is git-ignored.
