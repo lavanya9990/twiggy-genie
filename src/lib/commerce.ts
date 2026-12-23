@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { checkDish, sanitizeDescription, HIGH_VALUE_LIMIT } from "./guardrails";
 import { distanceKm, etaMinutes, travelMinutes, deliveryFee } from "./eta";
 import { statusAt, canCancel } from "./lifecycle";
-import { queryWords } from "./query";
+import { queryWords, matchScore } from "./query";
 
 const { users, restaurants, dishes, cartItems, confirmations, orders, orderItems } = schema;
 
@@ -91,23 +91,25 @@ export async function searchRestaurants(userId: number, input: SearchInput) {
       if (input.min_spice && d.spiceLevel < input.min_spice) return false;
       if (input.max_spice && d.spiceLevel > input.max_spice) return false;
       if (input.max_eta_minutes && etaMinutes(d.prepMinutes, km) > input.max_eta_minutes) return false;
-      if (words.length && !words.some((w) => restaurantText.includes(w) || d.name.toLowerCase().includes(w))) return false;
+      if (words.length && matchScore(words, `${restaurantText} ${d.name}`) === 0) return false;
       return true;
     });
     if (matching.length === 0) continue;
 
-    matching.sort((a, b) => b.rating - a.rating);
-    results.push({
+    // Closest match first (most search words matched), then best rated.
+    const score = (d: (typeof matching)[number]) => matchScore(words, `${restaurantText} ${d.name}`);
+    matching.sort((a, b) => score(b) - score(a) || b.rating - a.rating);
+    results.push({ match: score(matching[0]), restaurant: {
       ...publicRestaurant(r, user),
       eta_minutes: Math.min(...matching.map((d) => etaMinutes(d.prepMinutes, km))),
       matching_dishes: matching.slice(0, 5).map((d) => publicDish(d, user, km)),
-    });
+    } });
   }
-  results.sort((a, b) => b.rating - a.rating);
+  results.sort((a, b) => b.match - a.match || b.restaurant.rating - a.restaurant.rating);
   return {
     city: user.city,
     note: "Dishes that break your diet or allergens are already removed.",
-    restaurants: results.slice(0, input.limit ?? 8),
+    restaurants: results.slice(0, input.limit ?? 8).map((x) => x.restaurant),
   };
 }
 

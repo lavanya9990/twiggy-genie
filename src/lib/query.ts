@@ -17,3 +17,11 @@ export function queryWords(query: string | null | undefined): string[] {
     .filter((w) => w.length > 2 && !IGNORED_QUERY_WORDS.has(w))
     .map((w) => w.replace(/(ies)$/, "y").replace(/s$/, "")); // "biryanis" -> "biryani"
 }
+
+// How many of the search words appear in this text (restaurant name + cuisine + dish name).
+// More matched words = a closer match, so "paneer biryani combo tiffin express" puts
+// Tiffin Express's Paneer Biryani (Combo) first, not every dish that says "paneer".
+export function matchScore(words: string[], text: string): number {
+  const t = text.toLowerCase();
+  return words.filter((w) => t.includes(w)).length;
+}

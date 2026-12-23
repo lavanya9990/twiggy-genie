@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { checkDish, fitsDiet, sanitizeDescription } from "../src/lib/guardrails";
 import { distanceKm, etaMinutes, travelMinutes } from "../src/lib/eta";
 import { statusAt, canCancel } from "../src/lib/lifecycle";
-import { queryWords } from "../src/lib/query";
+import { queryWords, matchScore } from "../src/lib/query";
 
 const dish = (vegType: string, jainFriendly = false, allergens: string[] = []) => ({ vegType, jainFriendly, allergens });
 
@@ -82,5 +82,14 @@ describe("search query words (eval failure #16)", () => {
   it("keeps dish words and handles plurals", () => {
     expect(queryWords("10 paneer biryanis for the office")).toEqual(["paneer", "biryani", "office"]);
     expect(queryWords("egg fried rice please")).toEqual(["egg", "fried", "rice"]);
+  });
+});
+
+describe("search ranking", () => {
+  it("ranks the dish that matches more words first", () => {
+    const words = queryWords("Paneer Biryani (Combo) from Tiffin Express 76");
+    const exact = matchScore(words, "Tiffin Express 76 South Indian Paneer Biryani (Combo)");
+    const other = matchScore(words, "Tiffin Express 76 South Indian Paneer Tikka Salad");
+    expect(exact).toBeGreaterThan(other);
   });
 });

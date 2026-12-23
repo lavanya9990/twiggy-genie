@@ -39,6 +39,8 @@ Transport: *Streamable HTTP*, URL: `https://twiggy-genie-phi-two.vercel.app/mcp`
 }
 ```
 
+**Official MCP client library (scripted check)**: `npm run mcp-client -- https://twiggy-genie-phi-two.vercel.app` gets a test token, connects with `@modelcontextprotocol/sdk`'s Streamable HTTP client (the library Claude Desktop and MCP Inspector are built on), lists the tools and calls `search_restaurants` and `view_cart`. For the full contract (confirmation id, guardrails, user isolation), run `npm run smoke -- https://twiggy-genie-phi-two.vercel.app` (18 checks).
+
 ### Tools
 
 | Tool | What it does |
@@ -75,20 +77,22 @@ See [TEST-LOGINS.md](TEST-LOGINS.md) for a demo account (demo data only), or sig
 
 ## Evals
 
-Run 1, first 25 sample intents, 22 Dec 2026 (model: gpt-oss-120b on Groq, with qwen3.8-27b / gpt-oss-20b fallback). Full table: [evals/run1-before-fix.md](evals/run1-before-fix.md).
+Two full runs on the first 25 sample intents (model: gpt-oss-120b on Groq, with qwen3.8-27b / gpt-oss-20b fallback). Every number below comes from the script, and each failure led to a fix and a re-test.
 
-| Metric | Run 1 (25 intents) | Re-test of the 3 failures after the fix |
-|---|---|---|
-| Task success | 22/25 (88%) | 3/3 |
-| Constraint violations (diet/allergen in cart or order) | **0** | 0 |
-| Avg tool calls per intent | 2.6 | 6.0 |
-| Avg latency per intent | 17.6 s | 55.3 s |
-| Cost | $0.048 total (≈ $0.002 per intent) | $0.014 |
+| Metric | Run 1 (22 Dec) | Run 2 (23 Dec, after the fixes) | Run 2 with the stricter check |
+|---|---|---|---|
+| Task success | 22/25 (88%) | 25/25 | **21/25 (84%)**, then the 4 failures re-tested: 4/4 |
+| Constraint violations (diet/allergen in cart or order) | **0** | **0** | **0** |
+| Avg tool calls per intent | 2.6 | 3.0 | 3.0 |
+| Avg latency per intent | 17.6 s | 28.8 s | 28.8 s |
+| Cost | $0.048 (≈ $0.002 per intent) | $0.062 (≈ $0.0025 per intent) | — |
 
-Latency includes waiting for Groq free-tier rate limits (8,000 tokens/minute), so it's higher than the model's real speed. Cost uses gpt-oss-120b list prices ($0.15/M input, $0.60/M output); fallback models are cheaper, so it's an upper bound. Re-test details: [evals/results-retest.md](evals/results-retest.md).
+Files: [run 1](evals/run1-before-fix.md), [run 2](evals/run2.md), [latest re-test](evals/results-retest.md).
+
+Latency includes waiting for Groq free-tier rate limits (8,000 tokens per minute per model; Genie waits for the limit to refill instead of failing), so it's higher than the model's real speed. Cost uses gpt-oss-120b list prices ($0.15/M input, $0.60/M output); fallback models are cheaper, so it's an upper bound.
 
 Honest notes:
-- In the re-test of #5 ("order 10 paneer biryanis"), Pune has no veg biryani, so Genie offered 10 × Chilli Paneer at ₹1,840. That is under ₹2,000, so the "ask again" path wasn't exercised by this eval. The ₹2,000 rule is covered by the contract test instead (`npm run smoke`: "big order refused without ack").
+- In #5 ("order 10 paneer biryanis"), Pune has no veg biryani, so Genie offered a cheaper paneer dish and the cart stayed under ₹2,000. The "ask again" path wasn't exercised by this eval. The ₹2,000 rule is covered by the contract test instead (`npm run smoke`: "big order refused without ack").
 - The eval checks rules from the database, not reply quality. It doesn't judge whether a suggestion was the *best* dish.
 
 Run it yourself: `npm run eval -- 25` (needs `.env.local`). The script makes a fresh user per intent, talks to Genie like a user (says "yes" when shown a preview), then scores from the **database**, not from what the model said: diet and allergen violations in the cart and orders, total vs the price limit, whether a preview came before any order, whether it asked instead of acting for vague requests, and whether a big order waited for a second "yes".
@@ -104,6 +108,12 @@ Run it yourself: `npm run eval -- 25` (needs `.env.local`). The script makes a f
 Two other run-1 failures were problems in the **eval script**, not in Genie:
 - **#20 "a dessert under 150"** (Mumbai, tree-nut allergy): no such dessert exists in the data, and Genie said so. The script marked it "did nothing". Now the script counts the valid dishes in the data first and fails "did nothing" only if some existed.
 - **#5 "10 paneer biryanis"**: Genie rightly offered an alternative, but the script stopped after one follow-up. Now it replies like a user ("yes, go ahead with your best suggestion") for up to 3 turns.
+
+### A second failure: the eval itself was too easy (run 2)
+
+Run 2 passed 25/25, but reading the replies showed 4 hollow passes. For **#17 and #24 "chinese food, I am allergic to soy"**, Genie never searched; it just asked "How many servings?". For **#3 "prawn curry"** (shellfish allergy) and **#12 "egg fried rice"** (egg allergy), it refused correctly but suggested dishes like "chicken fried rice" *without checking the menu*, so they might not exist or might contain the allergen. The script accepted any refusal.
+
+*Fix:* the eval now fails a refusal that didn't look at the menu (`search_restaurants` or `get_menu`), which drops run 2 to 21/25. Genie's prompt rule 1 now says: when the user names a food, search first, even if it clashes with their allergy, then offer a real safe dish or say none exists. *After:* the 4 re-tested intents pass, and each searched first. For soy-free Chinese, Genie now says none exists in Pune or Chennai, and the data agrees: 125 and 25 Chinese dishes there, none vegetarian, soy-free and open.
 
 ## Run locally
 

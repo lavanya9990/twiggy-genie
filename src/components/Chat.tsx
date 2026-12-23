@@ -31,6 +31,11 @@ export default function Chat({ onActivity }: { onActivity: () => void }) {
               }
               return null;
             })}
+            {/* If the model used tools but wrote no words, still tell the user what changed. */}
+            {m.role === "assistant" && status === "ready" && m.id === messages.at(-1)?.id &&
+              m.parts.some((p) => p.type.startsWith("tool-")) && !m.parts.some((p) => p.type === "text" && p.text.trim()) && (
+              <p className="text-sm text-zinc-600">Done. Your cart on the right is updated. Say “show the preview” when you’re ready to order.</p>
+            )}
           </div>
         ))}
         {status === "submitted" && <p className="text-xs text-zinc-400">Genie is thinking…</p>}

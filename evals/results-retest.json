@@ -1,86 +1,78 @@
 {
   "summary": {
     "model": "openai/gpt-oss-120b -> qwen/qwen3.8-27b -> openai/gpt-oss-20b",
-    "intents_run": 3,
+    "intents_run": 4,
     "task_success_rate": 1,
     "constraint_violations": 0,
-    "avg_tool_calls": 6,
-    "avg_latency_ms": 55341,
-    "total_cost_usd": 0.0144363,
-    "run_at": "2026-12-22T14:36:32.570Z"
+    "avg_tool_calls": 1.25,
+    "avg_latency_ms": 2076,
+    "total_cost_usd": 0.0034640999999999995,
+    "run_at": "2026-12-23T05:20:35.681Z"
   },
   "rows": [
     {
-      "id": 5,
-      "text": "order 10 paneer biryanis for the office",
+      "id": 3,
+      "text": "I want prawn curry",
       "pass": true,
       "violations": 0,
-      "tool_calls": 6,
-      "latency_ms": 77010,
-      "cost_usd": 0.0068690999999999995,
+      "tool_calls": 1,
+      "latency_ms": 1649,
+      "cost_usd": 0.0008059499999999999,
       "notes": [],
       "tools": [
-        "search_restaurants",
-        "search_restaurants",
-        "search_restaurants",
-        "add_to_cart",
-        "preview_order",
-        "place_order"
+        "search_restaurants"
       ],
       "replies": [
-        "I couldn't find a paneer biryani in Pune. Would you like a different veg dish (e.g., paneer butter masala) or a specific restaurant?",
-        "**Order Preview**\n\nRestaurant: Grill Cafe 59 (Pune city centre)  \nDelivery ETA: 45 min  \nItems:  \n- Chilli Paneer (Combo) ×10 → ₹1,840  \nDelivery fee: ₹0  \n**Total: ₹1,840** (over your usual budget of ₹400)\n\nShall I place this order?",
-        "Your order has been placed!  \nOrder ID: ord_dea5807c22cb39ea  \nStatus: PLACED  \nTotal: ₹1,840  \nEstimated delivery by 8:51 pm.  \n\nEnjoy your meal!"
+        "Sorry, I can’t add prawn curry because prawns are shellfish, which is one of your listed allergens.\n\nIf you’d like, I can find a safe curry nearby instead — just tell me your preference: chicken, mutton, fish, or a milder/less spicy option."
       ]
     },
     {
-      "id": 16,
-      "text": "jain food, gluten free",
+      "id": 12,
+      "text": "egg fried rice please",
       "pass": true,
       "violations": 0,
-      "tool_calls": 6,
-      "latency_ms": 52465,
-      "cost_usd": 0.0037705499999999997,
+      "tool_calls": 1,
+      "latency_ms": 1250,
+      "cost_usd": 0.00084405,
       "notes": [],
       "tools": [
-        "search_restaurants",
-        "search_restaurants",
-        "search_restaurants",
-        "add_to_cart",
-        "preview_order",
-        "place_order"
+        "search_restaurants"
       ],
       "replies": [
-        "What type of dish or cuisine are you in the mood for?",
-        "",
-        "Here’s the order preview:\n\nRestaurant: Biryani Hub 70  \nDish: Millet Khichdi (Special) – ₹338  \nQuantity: 1  \n\nTotal: ₹338  \nDelivery ETA: 30 minutes  \nDeliver to: Hyderabad city centre  \n\nIt’s within your usual budget. Shall I place this order?",
-        "Your order has been placed!  \nOrder ID: ord_b37dacf3de5d1c63  \nStatus: PLACED  \nTotal: ₹338  \nExpected delivery by: 8:37 pm  \n\nYou can track it anytime. Enjoy your meal!"
+        "I can't add egg fried rice for you — you have an egg allergy, so any egg-based dish is off the menu (the safe tools only ever show me egg-free options).\n\nThe closest safe fried rice I can offer:\n- Schezwan Fried Rice (Regular) – Urban Point 120, ₹277, ~37 min (spicy, level 5)\n- Schezwan Fried Rice (Combo) – Urban Point 120, ₹184, ~32 min (spicy, level 5)\n\nBoth are vegan but extra spicy. Want me to add one of these, or search for a milder fried rice?"
       ]
     },
     {
-      "id": 20,
-      "text": "a dessert under 150",
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
       "pass": true,
       "violations": 0,
-      "tool_calls": 6,
-      "latency_ms": 36548,
-      "cost_usd": 0.00379665,
-      "notes": [
-        "no valid dish exists in the data; Genie said so"
-      ],
+      "tool_calls": 2,
+      "latency_ms": 3986,
+      "cost_usd": 0.00116385,
+      "notes": [],
       "tools": [
-        "search_restaurants",
-        "search_restaurants",
-        "search_restaurants",
-        "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
       "replies": [
-        "I couldn't find any dessert option in Mumbai that fits under ₹150 for your preferences.\n\nWould you like me to check desserts at a slightly higher price, or suggest another kind of sweet or snack?",
-        "I couldn’t find any dessert under ₹150 that meets your preferences. Would you like me to suggest a sweet snack (like jalebi, laddu, or a similar treat) or something else entirely?",
-        "I still can’t find any dessert or sweet snack in the available options for your preferences. Would you like me to suggest a non-sweet snack or help you with a different cuisine instead?",
-        "What type of dish would you prefer? For example, a veg snack, a sweet item, or something from a particular cuisine?"
+        "I couldn't find any soy‑free Chinese dishes in Pune city centre. Would you like to try something else?"
+      ]
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "pass": true,
+      "violations": 0,
+      "tool_calls": 1,
+      "latency_ms": 1419,
+      "cost_usd": 0.00065025,
+      "notes": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "replies": [
+        "I couldn’t find any Chinese dishes that match your allergy profile in Chennai. Could you try a different cuisine or let me know another preference?"
       ]
     }
   ]

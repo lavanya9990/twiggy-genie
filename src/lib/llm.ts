@@ -3,6 +3,7 @@
 // Groq's free plan gives each model its own small daily and per-minute limit.
 // So we keep a list of models. If one answers "429 Too Many Requests", we remember
 // to rest it for as long as Groq asks (the retry-after header) and try the next one.
+// If all are resting for only a few seconds, we wait instead of failing.
 // If a model writes a broken tool call (Groq answers 400 "tool_use_failed"), we also
 // try the next model.
 import { wrapLanguageModel, simulateStreamingMiddleware, APICallError, type LanguageModelMiddleware } from "ai";
@@ -26,34 +27,43 @@ function isBadToolCall(e: unknown): boolean {
     /tool_use_failed|tool call/i.test(`${e.responseBody ?? ""} ${e.message}`);
 }
 
-// Models that are not resting come first, in our preferred order.
-function modelsToTry() {
-  const now = Date.now();
-  const ready = models.filter((m) => (restingUntil.get(m.id) ?? 0) <= now);
-  const resting = models.filter((m) => (restingUntil.get(m.id) ?? 0) > now)
-    .sort((a, b) => restingUntil.get(a.id)! - restingUntil.get(b.id)!);
-  return [...ready, ...resting];
-}
+// Per-minute limits refill within seconds, so when every model is resting for a
+// short time we wait for the first one to come back instead of failing.
+const WAIT_BUDGET_MS = 20_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function withFallback<T>(call: (m: (typeof models)[number]["model"]) => PromiseLike<T>): Promise<T> {
-  let lastError: unknown;
-  for (const { id, model } of modelsToTry()) {
-    try {
-      return await call(model);
-    } catch (e) {
-      if (isBadToolCall(e)) {
-        console.warn(`[llm] ${id} wrote a broken tool call, trying the next model`);
+  const start = Date.now();
+  const brokeToolCall = new Set<string>(); // models that wrote a broken tool call this time
+  let lastError: unknown = new Error("No model available");
+  for (;;) {
+    const now = Date.now();
+    const ready = models.filter((m) => !brokeToolCall.has(m.id) && (restingUntil.get(m.id) ?? 0) <= now);
+    for (const { id, model } of ready) {
+      try {
+        return await call(model);
+      } catch (e) {
         lastError = e;
-        continue;
+        if (isBadToolCall(e)) {
+          console.warn(`[llm] ${id} wrote a broken tool call, trying the next model`);
+          brokeToolCall.add(id);
+          continue;
+        }
+        if (!isRateLimit(e)) throw e; // a real error: don't hide it
+        const seconds = Number(e.responseHeaders?.["retry-after"] ?? "30");
+        restingUntil.set(id, Date.now() + (Number.isFinite(seconds) ? seconds : 30) * 1000);
+        console.warn(`[llm] ${id} is rate-limited for ${seconds}s, trying the next model`);
       }
-      if (!isRateLimit(e)) throw e; // a real error: don't hide it
-      const seconds = Number(e.responseHeaders?.["retry-after"] ?? "30");
-      restingUntil.set(id, Date.now() + (Number.isFinite(seconds) ? seconds : 30) * 1000);
-      console.warn(`[llm] ${id} is rate-limited for ${seconds}s, trying the next model`);
-      lastError = e;
     }
+    // Nobody could answer. Wait for the first resting model, if it's back soon enough.
+    const waits = models.filter((m) => !brokeToolCall.has(m.id))
+      .map((m) => (restingUntil.get(m.id) ?? 0) - Date.now());
+    if (waits.length === 0) throw lastError;
+    const wait = Math.max(Math.min(...waits), 500);
+    if (Date.now() + wait - start > WAIT_BUDGET_MS) throw lastError; // e.g. a daily limit
+    console.warn(`[llm] all models busy, waiting ${Math.ceil(wait / 1000)}s`);
+    await sleep(wait);
   }
-  throw lastError; // every model failed
 }
 
 const fallbackMiddleware: LanguageModelMiddleware = {
