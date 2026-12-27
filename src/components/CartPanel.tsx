@@ -42,7 +42,12 @@ export default function CartPanel({ refreshKey }: { refreshKey: number }) {
           <h2 className="mb-1 font-semibold">Latest order</h2>
           <div>{order.restaurant.name} · ₹{order.total}</div>
           <div className="font-mono text-orange-600">{order.status}</div>
-          <div className="text-zinc-500">Arrives ~{new Date(order.estimated_delivery_at).toLocaleTimeString()}</div>
+          {/* A cancelled order never arrives, so show no time for it. */}
+          {order.status !== "CANCELLED" && (
+            <div className="text-zinc-500">
+              {order.status === "DELIVERED" ? "Delivered" : "Arrives"} ~{new Date(order.estimated_delivery_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </div>
+          )}
         </div>
       )}
     </aside>

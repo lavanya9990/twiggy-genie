@@ -2,6 +2,7 @@
 // The Genie chat: streamed replies, each tool call shown as a small trace line (G1).
 import { useChat } from "@ai-sdk/react";
 import { useState } from "react";
+import { stripBold } from "@/lib/text";
 
 export default function Chat({ onActivity }: { onActivity: () => void }) {
   const [input, setInput] = useState("");
@@ -15,7 +16,7 @@ export default function Chat({ onActivity }: { onActivity: () => void }) {
           <div key={m.id} className={m.role === "user" ? "text-right" : ""}>
             {m.parts.map((p, i) => {
               if (p.type === "text") {
-                return <div key={i} className={`inline-block whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-orange-600 text-white" : "bg-zinc-100"}`}>{p.text}</div>;
+                return <div key={i} className={`inline-block whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-orange-600 text-white" : "bg-zinc-100"}`}>{m.role === "user" ? p.text : stripBold(p.text)}</div>;
               }
               if (p.type.startsWith("tool-")) {
                 const t = p as { type: string; state: string; input?: unknown; output?: { ok?: boolean; error?: { message: string } } };

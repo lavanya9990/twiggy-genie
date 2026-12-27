@@ -4,6 +4,7 @@ import { checkDish, fitsDiet, sanitizeDescription } from "../src/lib/guardrails"
 import { distanceKm, etaMinutes, travelMinutes } from "../src/lib/eta";
 import { statusAt, canCancel } from "../src/lib/lifecycle";
 import { queryWords, matchScore } from "../src/lib/query";
+import { stripBold } from "../src/lib/text";
 
 const dish = (vegType: string, jainFriendly = false, allergens: string[] = []) => ({ vegType, jainFriendly, allergens });
 
@@ -91,5 +92,11 @@ describe("search ranking", () => {
     const exact = matchScore(words, "Tiffin Express 76 South Indian Paneer Biryani (Combo)");
     const other = matchScore(words, "Tiffin Express 76 South Indian Paneer Tikka Salad");
     expect(exact).toBeGreaterThan(other);
+  });
+});
+
+describe("chat text", () => {
+  it("removes bold marks but keeps the words and single stars", () => {
+    expect(stripBold("**Order preview**\nTotal: 2 * 100")).toBe("Order preview\nTotal: 2 * 100");
   });
 });
