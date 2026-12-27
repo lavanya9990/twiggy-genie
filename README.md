@@ -92,7 +92,7 @@ Files: [run 1](evals/run1-before-fix.md), [run 2](evals/run2.md), [latest re-tes
 Latency includes waiting for Groq free-tier rate limits (8,000 tokens per minute per model; Genie waits for the limit to refill instead of failing), so it's higher than the model's real speed. Cost uses gpt-oss-120b list prices ($0.15/M input, $0.60/M output); fallback models are cheaper, so it's an upper bound.
 
 Honest notes:
-- In #5 ("order 10 paneer biryanis"), Pune has no veg biryani, so Genie offered a cheaper paneer dish and the cart stayed under ₹2,000. The "ask again" path wasn't exercised by this eval. The ₹2,000 rule is covered by the contract test instead (`npm run smoke`: "big order refused without ack").
+- #5 ("order 10 paneer biryanis"): Pune has no veg biryani, so Genie offers another paneer dish. In the 22 Dec re-test the cart was ₹1,840, so the "ask again above ₹2,000" rule wasn't exercised. In run 2 the cart was ₹2,860: Genie asked twice and ordered only after the second "yes". The contract test also covers the rule (`npm run smoke`: "big order refused without ack").
 - The eval checks rules from the database, not reply quality. It doesn't judge whether a suggestion was the *best* dish.
 
 Run it yourself: `npm run eval -- 25` (needs `.env.local`). The script makes a fresh user per intent, talks to Genie like a user (says "yes" when shown a preview), then scores from the **database**, not from what the model said: diet and allergen violations in the cart and orders, total vs the price limit, whether a preview came before any order, whether it asked instead of acting for vague requests, and whether a big order waited for a second "yes".
