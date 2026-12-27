@@ -132,7 +132,7 @@ Next.js 16 + TypeScript on Vercel · Neon Postgres with Drizzle ORM · official 
 
 ## AI usage log
 
-- Built with Claude Code as a pair programmer. I chose the stack and the design; Claude Code wrote first drafts of each file. I read each part, asked why it works that way, and changed it where needed.
+- Claude Code wrote most of the code, tests and docs. I chose the stack from the options it suggested, set up the accounts, keys and deployment, tested the live app, and approved each push. I am studying the code file by file.
 - Claude Code also checked the dataset (it found the 8 injected restaurant descriptions), ran the end-to-end tests against `/mcp`, and ran the eval script.
 - Decisions made along the way: Neon instead of Supabase (the free project doesn't pause after 7 idle days); free delivery, so price limits are unambiguous; a model fallback after hitting Groq's free-tier limit of 100 requests per model per day; smaller tool results for the model.
 - No AI wrote secrets or keys into the repo; `.env.local` is git-ignored.
